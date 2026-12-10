@@ -118,6 +118,7 @@ export function App() {
         <div className="topbar-controls">
           <button
             className={`mode-toggle ${fieldMode ? 'active' : ''}`}
+            aria-pressed={fieldMode}
             onClick={() => setFieldMode((v) => !v)}
             title="High-contrast touch emergency layout"
           >
@@ -126,6 +127,7 @@ export function App() {
           </button>
           <button
             className={`mode-toggle ${data.settings.redNightMode ? 'active' : ''}`}
+            aria-pressed={data.settings.redNightMode}
             onClick={toggleRedNight}
             title="Preserve night vision"
           >
