@@ -8,6 +8,9 @@ dist/
 dist-electron/
 release/
 build/
+!apps/desktop/build/
+!apps/desktop/build/*.png
+!apps/desktop/build/*.ico
 out/
 *.tsbuildinfo
 

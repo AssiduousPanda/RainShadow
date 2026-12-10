@@ -20,13 +20,18 @@ files:
 extraResources:
   - from: packages/web/dist
     to: web
+  - from: apps/desktop/build/icon.png
+    to: icon.png
 win:
+  icon: apps/desktop/build/icon.ico
   signAndEditExecutable: false
   target:
     - target: nsis
       arch:
         - x64
 nsis:
+  installerIcon: apps/desktop/build/icon.ico
+  uninstallerIcon: apps/desktop/build/icon.ico
   oneClick: false
   allowToChangeInstallationDirectory: true
   createDesktopShortcut: true

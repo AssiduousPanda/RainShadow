@@ -52,12 +52,17 @@ async function createMainWindow(): Promise<void> {
     });
   }
 
+  const iconPath = app.isPackaged
+    ? path.join(process.resourcesPath, 'icon.png')
+    : path.resolve(currentDir, '../build/icon.png');
+
   const win = new BrowserWindow({
     width: 1320,
     height: 860,
     minWidth: 900,
     minHeight: 620,
     title: 'RainShadow — Offline Preparedness Suite',
+    icon: iconPath,
     backgroundColor: '#0b110f',
     autoHideMenuBar: true,
     webPreferences: {
