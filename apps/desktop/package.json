@@ -1,6 +1,6 @@
 {
   "name": "@rainshadow/desktop",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "author": "RainShadow Contributors",
   "description": "RainShadow Electron desktop shell (Windows NSIS installer + GitHub Releases auto-updater + Mac-ready adapter)",

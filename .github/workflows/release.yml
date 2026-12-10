@@ -26,11 +26,11 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run core and security tests
-        run: npm test
-
       - name: Build all workspaces
         run: npm run build
+
+      - name: Run core and security tests
+        run: npm test
 
   release-windows:
     needs: test-and-build
