@@ -24,7 +24,6 @@ extraResources:
     to: icon.png
 win:
   icon: apps/desktop/build/icon.ico
-  signAndEditExecutable: false
   target:
     - target: nsis
       arch:

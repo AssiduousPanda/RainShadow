@@ -89,6 +89,7 @@ async function createMainWindow(): Promise<void> {
   await win.loadURL(runningServer.url);
 }
 
+app.setAppUserModelId('dev.rainshadow.app');
 app.whenReady().then(createMainWindow);
 
 app.on('window-all-closed', async () => {
