@@ -1,0 +1,23 @@
+{
+  "name": "rainshadow",
+  "version": "0.1.0",
+  "private": true,
+  "description": "RainShadow — Offline-first emergency preparedness, survival knowledge base, rationing, gardening, and off-grid comms suite.",
+  "license": "MIT",
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspace=@rainshadow/core && npm run build --workspace=@rainshadow/server && npm run build --workspace=@rainshadow/web && npm run build --workspace=@rainshadow/desktop",
+    "dev:server": "npm run dev --workspace=@rainshadow/server",
+    "dev:web": "npm run dev --workspace=@rainshadow/web",
+    "dev:desktop": "npm run dev --workspace=@rainshadow/desktop",
+    "start": "npm run start --workspace=@rainshadow/server",
+    "package:win": "npm run build && npm run dist:win --workspace=@rainshadow/desktop",
+    "test": "npm run test --workspace=@rainshadow/core"
+  },
+  "engines": {
+    "node": ">=22.12.0"
+  }
+}

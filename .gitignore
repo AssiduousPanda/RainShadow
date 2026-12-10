@@ -1,0 +1,48 @@
+# Dependencies
+node_modules/
+.pnp/
+.pnp.js
+
+# Build outputs
+dist/
+dist-electron/
+release/
+build/
+out/
+*.tsbuildinfo
+
+# Local user data & privacy hygiene (NEVER commit personal files to the public repo)
+data/
+user-data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.zim
+*.pmtiles
+*.gguf
+*.bin
+*.onnx
+
+# Personal radio / license / medical exports
+personal/
+private/
+*license*.pdf
+*fcc*.pdf
+GMRS-MURS-NOAA.csv
+*.img
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+npm-debug.log*
+.vscode/
+.idea/
