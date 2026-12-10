@@ -4,6 +4,10 @@
   "private": true,
   "description": "RainShadow — Offline-first emergency preparedness, survival knowledge base, rationing, gardening, and off-grid comms suite.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/AssiduousPanda/RainShadow.git"
+  },
   "workspaces": [
     "packages/*",
     "apps/*"
