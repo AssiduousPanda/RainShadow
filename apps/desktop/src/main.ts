@@ -5,7 +5,8 @@ import { startRainShadowServer, type RunningServer } from '@rainshadow/server';
 import { createPlatformAdapter } from './platform/index.js';
 import { initAutoUpdater } from './updater.js';
 
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const currentDir =
+  typeof __dirname !== 'undefined' ? __dirname : path.dirname(fileURLToPath(import.meta.url));
 let runningServer: RunningServer | null = null;
 
 async function createMainWindow(): Promise<void> {
@@ -13,7 +14,7 @@ async function createMainWindow(): Promise<void> {
   const dbPath = path.join(platform.getDataDir(), 'rainshadow.db');
   const staticDir = app.isPackaged
     ? path.join(process.resourcesPath, 'web')
-    : path.resolve(__dirname, '../../../packages/web/dist');
+    : path.resolve(currentDir, '../../../packages/web/dist');
 
   runningServer = await startRainShadowServer({
     host: '127.0.0.1',

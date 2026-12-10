@@ -7,29 +7,16 @@ directories:
   output: release
 extraMetadata:
   name: rainshadow
-  main: apps/desktop/dist/main.mjs
+  main: apps/desktop/dist/main.cjs
   author: RainShadow Contributors
 files:
   - "!packages/**"
   - "!apps/**"
   - "!release/**"
   - "!.github/**"
-  - "apps/desktop/dist/main.mjs"
+  - "!node_modules/**"
+  - "apps/desktop/dist/main.cjs"
   - "package.json"
-  - "node_modules/electron-updater/**"
-  - "node_modules/builder-util-runtime/**"
-  - "node_modules/lazy-val/**"
-  - "node_modules/lodash.escaperegexp/**"
-  - "node_modules/lodash.isequal/**"
-  - "node_modules/semver/**"
-  - "node_modules/js-yaml/**"
-  - "node_modules/argparse/**"
-  - "node_modules/sax/**"
-  - "node_modules/tiny-typed-emitter/**"
-  - "node_modules/fs-extra/**"
-  - "node_modules/graceful-fs/**"
-  - "node_modules/jsonfile/**"
-  - "node_modules/universalify/**"
 extraResources:
   - from: packages/web/dist
     to: web
