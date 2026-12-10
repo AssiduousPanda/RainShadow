@@ -1,16 +1,40 @@
 appId: dev.rainshadow.app
 productName: RainShadow
+electronVersion: "35.7.5"
+npmRebuild: false
 copyright: Copyright © 2026 RainShadow Contributors
 directories:
-  output: ../../release
-  buildResources: build
+  output: release
+extraMetadata:
+  name: rainshadow
+  main: apps/desktop/dist/main.mjs
+  author: RainShadow Contributors
 files:
-  - dist/**/*
-  - package.json
+  - "!packages/**"
+  - "!apps/**"
+  - "!release/**"
+  - "!.github/**"
+  - "apps/desktop/dist/main.mjs"
+  - "package.json"
+  - "node_modules/electron-updater/**"
+  - "node_modules/builder-util-runtime/**"
+  - "node_modules/lazy-val/**"
+  - "node_modules/lodash.escaperegexp/**"
+  - "node_modules/lodash.isequal/**"
+  - "node_modules/semver/**"
+  - "node_modules/js-yaml/**"
+  - "node_modules/argparse/**"
+  - "node_modules/sax/**"
+  - "node_modules/tiny-typed-emitter/**"
+  - "node_modules/fs-extra/**"
+  - "node_modules/graceful-fs/**"
+  - "node_modules/jsonfile/**"
+  - "node_modules/universalify/**"
 extraResources:
-  - from: ../../packages/web/dist
+  - from: packages/web/dist
     to: web
 win:
+  signAndEditExecutable: false
   target:
     - target: nsis
       arch:

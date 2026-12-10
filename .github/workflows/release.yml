@@ -36,4 +36,4 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/v')
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: npm run dist:win --workspace=@rainshadow/desktop -- --publish always
+        run: npx electron-builder --win nsis --config apps/desktop/electron-builder.yml --publish always
