@@ -44,38 +44,109 @@ export interface RunningServer {
   close: () => Promise<void>;
 }
 
+const MAX_BODY_BYTES = 2 * 1024 * 1024; // 2 MB cap to prevent memory exhaustion
+
+const SECURITY_HEADERS: Record<string, string> = {
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'",
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'no-referrer',
+};
+
+function isAllowedHost(hostHeader: string | undefined): boolean {
+  if (!hostHeader) return false;
+  const hostname = hostHeader.split(':')[0].toLowerCase();
+  return hostname === '127.0.0.1' || hostname === 'localhost' || hostname === '[::1]';
+}
+
+function isAllowedOrigin(origin: string | undefined, serverPort: number): boolean {
+  if (!origin) return true; // Same-origin non-CORS or direct local request
+  try {
+    const parsed = new URL(origin);
+    const isLocalHost = parsed.hostname === '127.0.0.1' || parsed.hostname === 'localhost';
+    const isAllowedPort =
+      parsed.port === String(serverPort) || parsed.port === '5173';
+    return parsed.protocol === 'http:' && isLocalHost && isAllowedPort;
+  } catch {
+    return false;
+  }
+}
+
+class PayloadTooLargeError extends Error {
+  constructor() {
+    super('Request payload exceeds 2 MB limit');
+  }
+}
+
 async function readJsonBody<T>(req: http.IncomingMessage): Promise<T> {
   const chunks: Buffer[] = [];
+  let totalBytes = 0;
   for await (const chunk of req) {
-    chunks.push(typeof chunk === 'string' ? Buffer.from(chunk) : chunk);
+    const buf = typeof chunk === 'string' ? Buffer.from(chunk) : chunk;
+    totalBytes += buf.length;
+    if (totalBytes > MAX_BODY_BYTES) {
+      throw new PayloadTooLargeError();
+    }
+    chunks.push(buf);
   }
   const raw = Buffer.concat(chunks).toString('utf-8').trim();
   return (raw ? JSON.parse(raw) : {}) as T;
 }
 
-function sendJson(res: http.ServerResponse, status: number, payload: unknown): void {
-  res.writeHead(status, {
+function sendJson(
+  res: http.ServerResponse,
+  status: number,
+  payload: unknown,
+  allowedOrigin?: string
+): void {
+  const headers: Record<string, string> = {
+    ...SECURITY_HEADERS,
     'Content-Type': 'application/json; charset=utf-8',
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
-  });
+    'Cache-Control': 'no-store',
+  };
+  if (allowedOrigin) {
+    headers['Access-Control-Allow-Origin'] = allowedOrigin;
+    headers['Vary'] = 'Origin';
+  }
+  res.writeHead(status, headers);
   res.end(JSON.stringify(payload));
 }
 
 function serveStaticFile(res: http.ServerResponse, staticDir: string, pathname: string): void {
-  const safePath = path.normalize(pathname).replace(/^(\.\.[/\\])+/, '');
-  let filePath = path.join(staticDir, safePath === '/' ? 'index.html' : safePath);
+  const staticRoot = path.resolve(staticDir);
+  let decodedPath: string;
+  try {
+    decodedPath = decodeURIComponent(pathname);
+  } catch {
+    res.writeHead(400, SECURITY_HEADERS);
+    res.end('Bad Request');
+    return;
+  }
+
+  const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^[/\\]+/, '');
+  let filePath = path.resolve(staticRoot, relativePath);
+
+  // Strict directory containment check (prevents path traversal on Windows/POSIX)
+  if (filePath !== staticRoot && !filePath.startsWith(staticRoot + path.sep)) {
+    res.writeHead(403, SECURITY_HEADERS);
+    res.end('Forbidden');
+    return;
+  }
+
   if (!fs.existsSync(filePath) || fs.statSync(filePath).isDirectory()) {
-    filePath = path.join(staticDir, 'index.html');
+    filePath = path.join(staticRoot, 'index.html');
   }
   if (!fs.existsSync(filePath)) {
-    res.writeHead(404);
+    res.writeHead(404, SECURITY_HEADERS);
     res.end('Not Found');
     return;
   }
   const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, { 'Content-Type': MIME_TYPES[ext] ?? 'application/octet-stream' });
+  res.writeHead(200, {
+    ...SECURITY_HEADERS,
+    'Content-Type': MIME_TYPES[ext] ?? 'application/octet-stream',
+  });
   fs.createReadStream(filePath).pipe(res);
 }
 
@@ -84,18 +155,43 @@ export async function startRainShadowServer(options: ServerOptions): Promise<Run
   const host = options.host ?? '127.0.0.1';
   const requestedPort = options.port ?? 4177;
 
+  let activePort = requestedPort;
+
   const server = http.createServer(async (req, res) => {
     try {
+      // Defend against DNS Rebinding attacks
+      if (!isAllowedHost(req.headers.host)) {
+        sendJson(res, 403, { error: 'Forbidden host header' });
+        return;
+      }
+
+      // Defend against Cross-Origin Data Exfiltration & CSRF from malicious browser tabs
+      const origin = req.headers.origin;
+      if (!isAllowedOrigin(origin, activePort)) {
+        sendJson(res, 403, { error: 'Forbidden cross-origin request' });
+        return;
+      }
+
       const method = req.method ?? 'GET';
-      const url = new URL(req.url ?? '/', `http://${host}:${requestedPort}`);
+      const rawUrl = req.url ?? '/';
+      if (/(?:\.\.|%2e%2e|%5c)/i.test(rawUrl)) {
+        sendJson(res, 403, { error: 'Forbidden path sequence' });
+        return;
+      }
+      const url = new URL(rawUrl, `http://${host}:${activePort}`);
       const pathname = url.pathname;
 
       if (method === 'OPTIONS') {
-        res.writeHead(204, {
-          'Access-Control-Allow-Origin': '*',
+        const preflightHeaders: Record<string, string> = {
+          ...SECURITY_HEADERS,
           'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
           'Access-Control-Allow-Headers': 'Content-Type',
-        });
+        };
+        if (origin) {
+          preflightHeaders['Access-Control-Allow-Origin'] = origin;
+          preflightHeaders['Vary'] = 'Origin';
+        }
+        res.writeHead(204, preflightHeaders);
         res.end();
         return;
       }
@@ -388,6 +484,14 @@ export async function startRainShadowServer(options: ServerOptions): Promise<Run
 
       sendJson(res, 404, { error: 'Not found' });
     } catch (err) {
+      if (err instanceof PayloadTooLargeError) {
+        sendJson(res, 413, { error: err.message });
+        return;
+      }
+      if (err instanceof SyntaxError) {
+        sendJson(res, 400, { error: 'Invalid JSON request body' });
+        return;
+      }
       sendJson(res, 500, { error: err instanceof Error ? err.message : 'Internal server error' });
     }
   });
@@ -395,6 +499,7 @@ export async function startRainShadowServer(options: ServerOptions): Promise<Run
   await new Promise<void>((resolve) => server.listen(requestedPort, host, resolve));
   const addr = server.address();
   const port = typeof addr === 'object' && addr ? addr.port : requestedPort;
+  activePort = port;
 
   return {
     server,

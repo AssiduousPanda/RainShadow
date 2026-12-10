@@ -19,7 +19,7 @@
     "dev:desktop": "npm run dev --workspace=@rainshadow/desktop",
     "start": "npm run start --workspace=@rainshadow/server",
     "package:win": "npm run build && electron-builder --win nsis --config apps/desktop/electron-builder.yml",
-    "test": "npm run test --workspace=@rainshadow/core"
+    "test": "npm run test --workspace=@rainshadow/core && npm run test --workspace=@rainshadow/server"
   },
   "engines": {
     "node": ">=22.12.0"

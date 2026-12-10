@@ -27,9 +27,10 @@ RainShadow/
 
 All OS-specific concerns (data directory resolution, serial/COM port discovery, USB export, external CHIRP launch) sit strictly behind `PlatformAdapter` so macOS support can be added without modifying `core`, `server`, or `web`.
 
-## Privacy & Local Data
+## Security, Privacy & Installer Verification
 
-Personal data (household medical records, FCC license PDFs, personal CHIRP CSVs, local SQLite databases) is stored in your OS local user data folder (`%LOCALAPPDATA%\RainShadow\data` on Windows) or a portable folder you choose—never inside the Git repository.
+- Personal data (household medical records, FCC license PDFs, personal CHIRP CSVs, local SQLite databases) is stored strictly in your OS local user data folder (`%LOCALAPPDATA%\RainShadow\data` on Windows) or a portable folder you choose—never inside the Git repository.
+- Official Windows installers (`v0.1.x`) are built publicly via GitHub Actions and are currently **unsigned** (Windows SmartScreen may show a one-time *More info → Run anyway* prompt). See [SECURITY.md](SECURITY.md) for our full security architecture, Air-Gap isolation model, and SHA-512 installer verification steps.
 
 ## Development
 

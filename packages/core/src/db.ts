@@ -467,24 +467,36 @@ export class RainShadowStore {
   }
 
   searchKnowledge(query: string): KnowledgeArticle[] {
-    const clean = query.trim().replace(/["*]/g, '');
-    if (!clean) return this.listKnowledge();
-    const ftsQuery = clean
-      .split(/\s+/)
-      .filter(Boolean)
+    const tokens = query.match(/[a-zA-Z0-9_]+/g) ?? [];
+    if (tokens.length === 0) return this.listKnowledge();
+
+    const ftsQuery = tokens
+      .slice(0, 12)
       .map((w) => `"${w}"*`)
       .join(' OR ');
 
-    const rows = this.db
-      .prepare(
-        `SELECT ka.* FROM knowledge_fts fts
-         JOIN knowledge_articles ka ON ka.id = fts.id
-         WHERE knowledge_fts MATCH ?
-         ORDER BY bm25(knowledge_fts)
-         LIMIT 40`
-      )
-      .all(ftsQuery) as Record<string, unknown>[];
-    return rows.map(this.mapKnowledgeRow);
+    try {
+      const rows = this.db
+        .prepare(
+          `SELECT ka.* FROM knowledge_fts fts
+           JOIN knowledge_articles ka ON ka.id = fts.id
+           WHERE knowledge_fts MATCH ?
+           ORDER BY bm25(knowledge_fts)
+           LIMIT 40`
+        )
+        .all(ftsQuery) as Record<string, unknown>[];
+      return rows.map(this.mapKnowledgeRow);
+    } catch {
+      const likeTerm = `%${tokens.join('%')}%`;
+      const rows = this.db
+        .prepare(
+          `SELECT * FROM knowledge_articles
+           WHERE title LIKE ? OR summary LIKE ? OR content LIKE ?
+           LIMIT 40`
+        )
+        .all(likeTerm, likeTerm, likeTerm) as Record<string, unknown>[];
+      return rows.map(this.mapKnowledgeRow);
+    }
   }
 
   upsertKnowledgeArticle(a: KnowledgeArticle): KnowledgeArticle {

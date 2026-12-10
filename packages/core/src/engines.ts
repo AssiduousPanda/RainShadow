@@ -499,6 +499,13 @@ export function fixChirpCsv(
     if (cols.length < 11) continue;
 
     const origLoc = cols[0].trim();
+    // Neutralize potential spreadsheet formula injection in text fields (Name, Comment)
+    for (const textCol of [1, 13]) {
+      if (cols[textCol] && /^[=+\-@\t\r]/.test(cols[textCol].trim())) {
+        cols[textCol] = cols[textCol].trim().replace(/^[=+\-@\t\r]+/, '');
+        changes.push(`Slot ${origLoc}: Sanitized leading formula character in column ${textCol + 1}.`);
+      }
+    }
     const name = cols[1]?.trim() ?? '';
     const frequency = Number(cols[2]);
     if (Number.isNaN(frequency)) continue;

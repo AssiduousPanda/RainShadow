@@ -86,6 +86,20 @@ describe('@rainshadow/core engines', () => {
 
     const huntingHits = store.searchKnowledge('field dressing');
     assert.ok(huntingHits.some((a) => a.id === 'fc-hunting-dressing'));
+
+    // Adversarial FTS5 operators & punctuation must never crash
+    assert.doesNotThrow(() => store.searchKnowledge('AND OR NOT () : ^ " * ---'));
     store.close();
+  });
+
+  it('sanitizes potential CSV formula injection in CHIRP Name/Comment fields', () => {
+    const hostileCsv = [
+      'Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,Mode,TStep,Skip,Comment',
+      '1,=CMD|calc,146.520000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,@SUM(A1:A2)',
+    ].join('\n');
+
+    const fixed = fixChirpCsv(hostileCsv);
+    assert.ok(!fixed.fixedCsv.includes(',=CMD'), 'leading = should be stripped');
+    assert.ok(!fixed.fixedCsv.includes(',@SUM'), 'leading @ should be stripped');
   });
 });

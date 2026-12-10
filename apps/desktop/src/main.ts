@@ -1,6 +1,6 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow } from 'electron';
+import { app, BrowserWindow, session } from 'electron';
 import { startRainShadowServer, type RunningServer } from '@rainshadow/server';
 import { createPlatformAdapter } from './platform/index.js';
 import { initAutoUpdater } from './updater.js';
@@ -22,8 +22,34 @@ async function createMainWindow(): Promise<void> {
     staticDir,
   });
 
+  const allowedOrigin = new URL(runningServer.url).origin;
   const settings = runningServer.store.getSettings();
   initAutoUpdater(settings.airGapMode);
+
+  // Restrict browser permissions strictly to local media (webcam/mic for Morse RX)
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    try {
+      const currentOrigin = new URL(webContents.getURL()).origin;
+      if (currentOrigin === allowedOrigin && permission === 'media') {
+        callback(true);
+        return;
+      }
+    } catch {
+      // Fall through to deny
+    }
+    callback(false);
+  });
+
+  // Enforce strict Air-Gap network isolation at the Electron session layer when enabled
+  if (settings.airGapMode) {
+    session.defaultSession.webRequest.onBeforeRequest((details, callback) => {
+      const allow =
+        details.url.startsWith(`${allowedOrigin}/`) ||
+        details.url === allowedOrigin ||
+        details.url.startsWith('devtools://');
+      callback({ cancel: !allow });
+    });
+  }
 
   const win = new BrowserWindow({
     width: 1320,
@@ -36,7 +62,22 @@ async function createMainWindow(): Promise<void> {
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
+      sandbox: true,
+      webSecurity: true,
+      allowRunningInsecureContent: false,
     },
+  });
+
+  // Block popups and navigation away from the local RainShadow origin
+  win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  win.webContents.on('will-navigate', (event, targetUrl) => {
+    try {
+      if (new URL(targetUrl).origin !== allowedOrigin) {
+        event.preventDefault();
+      }
+    } catch {
+      event.preventDefault();
+    }
   });
 
   await win.loadURL(runningServer.url);
