@@ -558,11 +558,6 @@ export function RadioMorseView() {
                 <button className="btn-primary" onClick={runAutoFix} disabled={!csvText.trim()}>
                   <Wrench size={15} /> Auto-fix issues
                 </button>
-                {fixedCsv && (
-                  <button className="btn-subtle" onClick={downloadFixedCsv}>
-                    <Download size={15} /> Save fixed CSV
-                  </button>
-                )}
               </div>
 
               <label className="task-item" style={{ alignItems: 'center', cursor: 'pointer' }}>
