@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Camera, Flashlight, Mic, Radio, Upload, Volume2 } from 'lucide-react';
+import { Camera, Download, Flashlight, Mic, Radio, Upload, Volume2, Wrench } from 'lucide-react';
 import { api, type ChirpLintResult } from '../api';
 import { decodeMorseSequence, encodeToMorseString, encodeToPulses } from '../morse';
 
@@ -9,9 +9,13 @@ type RxMode = 'camera' | 'audio';
 export function RadioMorseView() {
   const [subTab, setSubTab] = useState<'chirp' | 'morse'>('morse');
 
-  // CHIRP Linter State
+  // CHIRP Linter & Auto-Fix State
   const [csvText, setCsvText] = useState('');
+  const [loadedFilename, setLoadedFilename] = useState('BF-F8HP-channels.csv');
   const [lintResult, setLintResult] = useState<ChirpLintResult | null>(null);
+  const [lockLineATx, setLockLineATx] = useState(false);
+  const [fixedCsv, setFixedCsv] = useState('');
+  const [fixChanges, setFixChanges] = useState<string[]>([]);
 
   // Morse TX State (Light + Sound / Radio CW)
   const [txMessage, setTxMessage] = useState('SOS NEED WATER');
@@ -41,13 +45,44 @@ export function RadioMorseView() {
 
   async function runLint(text: string) {
     if (!text.trim()) return;
+    setFixedCsv('');
+    setFixChanges([]);
     const res = await api.lintChirp(text);
     setLintResult(res);
+  }
+
+  async function runAutoFix() {
+    if (!csvText.trim()) return;
+    const res = await api.fixChirp(csvText, {
+      fixNoaaTsql: true,
+      lockNoaaTx: true,
+      deduplicate: true,
+      lockLineATx,
+      renumberLocations: true,
+    });
+    setFixedCsv(res.fixedCsv);
+    setFixChanges(res.changes);
+    setCsvText(res.fixedCsv);
+    setLintResult(res.lint);
+  }
+
+  function downloadFixedCsv() {
+    const content = fixedCsv || csvText;
+    if (!content.trim()) return;
+    const baseName = loadedFilename.replace(/\.csv$/i, '');
+    const blob = new Blob([content], { type: 'text/csv;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${baseName}-fixed.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 
   function handleFileUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    setLoadedFilename(file.name);
     const reader = new FileReader();
     reader.onload = () => {
       const content = String(reader.result ?? '');
@@ -515,12 +550,53 @@ export function RadioMorseView() {
               value={csvText}
               onChange={(e) => setCsvText(e.target.value)}
             />
-            <div>
-              <button className="btn-subtle" onClick={() => runLint(csvText)}>
-                <Radio size={15} /> Analyze CSV
-              </button>
+            <div className="row-between">
+              <div className="row">
+                <button className="btn-subtle" onClick={() => runLint(csvText)}>
+                  <Radio size={15} /> Analyze CSV
+                </button>
+                <button className="btn-primary" onClick={runAutoFix} disabled={!csvText.trim()}>
+                  <Wrench size={15} /> Auto-fix issues
+                </button>
+                {fixedCsv && (
+                  <button className="btn-subtle" onClick={downloadFixedCsv}>
+                    <Download size={15} /> Save fixed CSV
+                  </button>
+                )}
+              </div>
+
+              <label className="task-item" style={{ alignItems: 'center', cursor: 'pointer' }}>
+                <input
+                  type="checkbox"
+                  className="task-check"
+                  checked={lockLineATx}
+                  onChange={(e) => setLockLineATx(e.target.checked)}
+                />
+                <span className="muted">Also RX-lock WA Line A GMRS channels (462.650 / 462.700)</span>
+              </label>
             </div>
           </div>
+
+          {fixChanges.length > 0 && (
+            <div
+              className="panel stack"
+              style={{ borderColor: 'var(--status-ok)', background: 'var(--status-ok-soft)', gap: '0.6rem' }}
+            >
+              <div className="row-between">
+                <h2 style={{ margin: 0 }}>Applied {fixChanges.length} automatic fix(es)</h2>
+                <button className="btn-primary" onClick={downloadFixedCsv}>
+                  <Download size={15} /> Download {loadedFilename.replace(/\.csv$/i, '')}-fixed.csv
+                </button>
+              </div>
+              <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
+                {fixChanges.map((c, idx) => (
+                  <li key={idx} style={{ fontSize: 'var(--text-sm)', marginBottom: '0.2rem' }}>
+                    {c}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           {lintResult && (
             <div className="stack">

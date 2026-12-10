@@ -7,9 +7,11 @@ import {
   calculateWaterPurification,
   computeProactiveTasks,
   computeRunway,
+  fixChirpCsv,
   lintChirpCsv,
   matchRecipesToStock,
   type AppSettings,
+  type ChirpFixOptions,
   type GardenBed,
   type HouseholdMember,
   type KnowledgeArticle,
@@ -364,6 +366,17 @@ export async function startRainShadowServer(options: ServerOptions): Promise<Run
       if (pathname === '/api/tools/chirp-lint' && method === 'POST') {
         const body = await readJsonBody<{ csv: string }>(req);
         sendJson(res, 200, lintChirpCsv(String(body.csv ?? ''), 128));
+        return;
+      }
+
+      if (pathname === '/api/tools/chirp-fix' && method === 'POST') {
+        const body = await readJsonBody<{ csv: string; options?: ChirpFixOptions }>(req);
+        const result = fixChirpCsv(String(body.csv ?? ''), body.options ?? {}, 128);
+        store.logActivity(
+          `Auto-fixed CHIRP CSV (${result.changes.length} fix(es), ${result.lint.totalChannels} channels).`,
+          'radio'
+        );
+        sendJson(res, 200, result);
         return;
       }
 

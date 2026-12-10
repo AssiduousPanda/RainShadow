@@ -5,6 +5,7 @@ import {
   calculateWaterPurification,
   computeProactiveTasks,
   computeRunway,
+  fixChirpCsv,
   lintChirpCsv,
   matchRecipesToStock,
 } from './index.js';
@@ -60,6 +61,14 @@ describe('@rainshadow/core engines', () => {
     assert.ok(result.issues.some((i) => i.severity === 'error' && i.message.includes('TSQL')));
     assert.ok(result.issues.some((i) => i.severity === 'warning' && i.message.includes('Duplex=off')));
     assert.ok(result.issues.some((i) => i.message.includes('Line A')));
+
+    const fixed = fixChirpCsv(sampleCsv, { lockLineATx: true });
+    assert.ok(fixed.changes.length >= 3);
+    assert.equal(
+      fixed.lint.issues.filter((i) => i.severity === 'error' || i.severity === 'warning').length,
+      0
+    );
+    assert.ok(fixed.fixedCsv.includes('1,NOAA1,162.400000,off,0.000000,,'));
   });
 
   it('matches staple recipes against pantry stock and searches FTS5 knowledge', () => {

@@ -1,4 +1,6 @@
 import type {
+  ChirpFixOptions,
+  ChirpFixResult,
   ChirpLintIssue,
   ChirpLintResult,
   GardenBed,
@@ -459,5 +461,103 @@ export function lintChirpCsv(csvText: string, maxChannels: number = 128): ChirpL
     freeSlots: Math.max(0, maxChannels - channels.length),
     channels,
     issues,
+  };
+}
+
+/**
+ * Auto-fixes common Baofeng BF-F8HP CHIRP CSV issues while preserving exact CHIRP column format.
+ */
+export function fixChirpCsv(
+  csvText: string,
+  options: ChirpFixOptions = {},
+  maxChannels: number = 128
+): ChirpFixResult {
+  const opts = {
+    fixNoaaTsql: options.fixNoaaTsql ?? true,
+    lockNoaaTx: options.lockNoaaTx ?? true,
+    deduplicate: options.deduplicate ?? true,
+    lockLineATx: options.lockLineATx ?? false,
+    renumberLocations: options.renumberLocations ?? true,
+  };
+
+  const lines = csvText
+    .split(/\r?\n/)
+    .map((l) => l.trimEnd())
+    .filter((l) => l.trim().length > 0);
+
+  if (lines.length === 0) {
+    return { fixedCsv: '', changes: [], lint: lintChirpCsv('', maxChannels) };
+  }
+
+  const header = lines[0];
+  const outputRows: string[][] = [];
+  const changes: string[] = [];
+  const seenKeys = new Set<string>();
+
+  for (let i = 1; i < lines.length; i++) {
+    const cols = lines[i].split(',');
+    if (cols.length < 11) continue;
+
+    const origLoc = cols[0].trim();
+    const name = cols[1]?.trim() ?? '';
+    const frequency = Number(cols[2]);
+    if (Number.isNaN(frequency)) continue;
+
+    const isNoaa = frequency >= 161.6 && frequency <= 163.3;
+    const isGmrs = frequency >= 462.5 && frequency <= 467.75 && !name.toUpperCase().startsWith('FRS');
+    const isLineA = isGmrs && LINE_A_RESTRICTED.some((f) => Math.abs(f - frequency) < 0.0005);
+
+    // 1. Clear TSQL/Tone on NOAA weather channels so audio is never muted
+    if (opts.fixNoaaTsql && isNoaa && cols[5]?.trim()) {
+      changes.push(`Slot ${origLoc} (${name}): Cleared Tone="${cols[5].trim()}" so NOAA weather audio is not muted.`);
+      cols[5] = '';
+    }
+
+    // 2. Set Duplex=off & Offset=0.000000 on NOAA weather channels to lock out TX
+    if (opts.lockNoaaTx && isNoaa && cols[3]?.trim().toLowerCase() !== 'off') {
+      changes.push(
+        `Slot ${origLoc} (${name}): Changed Duplex="${cols[3]?.trim() || 'simplex'}" → "off" (TX locked out for weather RX).`
+      );
+      cols[3] = 'off';
+      cols[4] = '0.000000';
+    }
+
+    // 3. Optional WA Line A TX lockout on restricted GMRS frequencies
+    if (opts.lockLineATx && isLineA && cols[3]?.trim().toLowerCase() !== 'off') {
+      changes.push(
+        `Slot ${origLoc} (${name}): Set Duplex="off" for WA Line A compliance (${frequency.toFixed(4)} MHz RX-only).`
+      );
+      cols[3] = 'off';
+      cols[4] = '0.000000';
+    }
+
+    // 4. Deduplicate exact frequency + duplex + service
+    const service = isNoaa
+      ? 'NOAA'
+      : isGmrs
+        ? 'GMRS'
+        : name.toUpperCase().startsWith('FRS')
+          ? 'FRS'
+          : 'OTHER';
+    const dedupKey = `${frequency.toFixed(4)}|${cols[3]?.trim() ?? ''}|${service}`;
+    if (opts.deduplicate && seenKeys.has(dedupKey)) {
+      changes.push(`Slot ${origLoc} (${name}): Removed duplicate ${frequency.toFixed(4)} MHz entry.`);
+      continue;
+    }
+    seenKeys.add(dedupKey);
+    outputRows.push(cols);
+  }
+
+  if (opts.renumberLocations) {
+    outputRows.forEach((cols, idx) => {
+      cols[0] = String(idx + 1);
+    });
+  }
+
+  const fixedCsv = [header, ...outputRows.map((r) => r.join(','))].join('\n') + '\n';
+  return {
+    fixedCsv,
+    changes,
+    lint: lintChirpCsv(fixedCsv, maxChannels),
   };
 }

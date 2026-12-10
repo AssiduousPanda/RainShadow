@@ -181,6 +181,20 @@ export interface ChirpLintResult {
   issues: ChirpLintIssue[];
 }
 
+export interface ChirpFixOptions {
+  fixNoaaTsql?: boolean;
+  lockNoaaTx?: boolean;
+  deduplicate?: boolean;
+  lockLineATx?: boolean;
+  renumberLocations?: boolean;
+}
+
+export interface ChirpFixResult {
+  fixedCsv: string;
+  changes: string[];
+  lint: ChirpLintResult;
+}
+
 export interface ActivityLogEntry {
   id: string;
   message: string;

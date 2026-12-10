@@ -218,4 +218,18 @@ export const api = {
     }>('/api/tools/water-calc', { method: 'POST', body: JSON.stringify(body) }),
   lintChirp: (csv: string) =>
     req<ChirpLintResult>('/api/tools/chirp-lint', { method: 'POST', body: JSON.stringify({ csv }) }),
+  fixChirp: (
+    csv: string,
+    options?: {
+      fixNoaaTsql?: boolean;
+      lockNoaaTx?: boolean;
+      deduplicate?: boolean;
+      lockLineATx?: boolean;
+      renumberLocations?: boolean;
+    }
+  ) =>
+    req<{ fixedCsv: string; changes: string[]; lint: ChirpLintResult }>('/api/tools/chirp-fix', {
+      method: 'POST',
+      body: JSON.stringify({ csv, options }),
+    }),
 };
