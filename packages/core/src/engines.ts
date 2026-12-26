@@ -249,6 +249,84 @@ export interface WaterPurificationResult {
   warning: string;
 }
 
+export interface CommunitySanitationPlan {
+  people: number;
+  days: number;
+  highWaterTable: boolean;
+  recommendedSystem: 'deep_trench_latrine' | 'holding_hub_twin_bucket';
+  systemLabel: string;
+  stallsNeeded: number;
+  handwashingStations: number;
+  dailyUrineGallons: number;
+  dailySolidsLbs: number;
+  weeklyCoverGallons: number;
+  trenchLengthFeet: number | null;
+  trenchDimensions: string | null;
+  sitingRules: string[];
+  warning: string;
+}
+
+/**
+ * Deterministic WHO / Sphere / CDC neighborhood emergency sanitation sizing planner.
+ */
+export function calculateCommunitySanitation(
+  people: number,
+  days: number,
+  highWaterTable: boolean = false
+): CommunitySanitationPlan {
+  const safePeople = Math.max(1, Math.min(500, Math.round(people)));
+  const safeDays = Math.max(1, Math.min(365, Math.round(days)));
+
+  // Sphere standard: max 20 people per toilet stance/stall
+  const stallsNeeded = Math.max(1, Math.ceil(safePeople / 20));
+  const handwashingStations = Math.max(1, Math.ceil(stallsNeeded / 2));
+
+  // WHO/Sphere generation baselines: ~1.2 L urine/person/day, ~0.3 kg solids/person/day
+  const dailyUrineGallons = Number(((safePeople * 1.2) / 3.78541).toFixed(1));
+  const dailySolidsLbs = Number((safePeople * 0.3 * 2.20462).toFixed(1));
+  // ~1 cup (0.25 L) dry cover material (ash/lime/sawdust) per person/day
+  const weeklyCoverGallons = Number(((safePeople * 7 * 0.25) / 3.78541).toFixed(1));
+
+  let trenchLengthFeet: number | null = null;
+  let trenchDimensions: string | null = null;
+
+  if (!highWaterTable) {
+    // Conservative dry-trench solids + paper + cover accumulation (~0.5 L/person/day)
+    const usableVolumeM3 = (safePeople * safeDays * 0.5) / 1000;
+    // Deep trench: 0.85 m wide x 2.0 m total depth (1.5 m usable depth + 0.5 m freeboard)
+    const crossSectionM2 = 0.85 * 1.5;
+    const minLengthM = Math.max(stallsNeeded * 1.0, usableVolumeM3 / crossSectionM2);
+    trenchLengthFeet = Math.max(4, Math.ceil(minLengthM * 3.28084));
+    trenchDimensions = `${trenchLengthFeet} ft long × 2.8 ft wide × 6.5 ft deep (backfill when 20 in from top)`;
+  }
+
+  return {
+    people: safePeople,
+    days: safeDays,
+    highWaterTable,
+    recommendedSystem: highWaterTable ? 'holding_hub_twin_bucket' : 'deep_trench_latrine',
+    systemLabel: highWaterTable
+      ? 'Twin-Bucket Households + Locked Neighborhood Holding / Compost Hub'
+      : 'Shared Deep Trench Latrine + Separate Urine Soakage Pit',
+    stallsNeeded,
+    handwashingStations,
+    dailyUrineGallons,
+    dailySolidsLbs,
+    weeklyCoverGallons,
+    trenchLengthFeet,
+    trenchDimensions,
+    sitingRules: [
+      'At least 100 ft (30 m) horizontally & downhill from wells, springs, or streams',
+      'At least 5 ft (1.5 m) vertical clearance above highest seasonal groundwater table',
+      '20–160 ft (6–50 m) from homes with upslope rainwater diversion ditch',
+      'Assign a daily neighborhood cleaning & soap/water restocking roster',
+    ],
+    warning: highWaterTable
+      ? 'High water table / urban flood risk: do NOT dig pit latrines. Keep urine separate, disperse diluted urine (3:1–10:1) on non-edible soil or a gravel soak pit, and store sealed carbon-covered solids in a vermin-proof neighborhood holding hub.'
+      : 'Shore/line the top 2 ft of trench walls with plywood or timbers to prevent collapse, separate urine into a gravel soak pit, and never dump waste into storm drains.',
+  };
+}
+
 /**
  * Deterministic CDC/EPA emergency bleach disinfection & altitude-adjusted boiling calculator.
  */

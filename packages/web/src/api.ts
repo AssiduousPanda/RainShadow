@@ -216,6 +216,23 @@ export const api = {
       boilMinutes: number;
       warning: string;
     }>('/api/tools/water-calc', { method: 'POST', body: JSON.stringify(body) }),
+  calcSanitation: (body: { people: number; days: number; highWaterTable: boolean }) =>
+    req<{
+      people: number;
+      days: number;
+      highWaterTable: boolean;
+      recommendedSystem: 'deep_trench_latrine' | 'holding_hub_twin_bucket';
+      systemLabel: string;
+      stallsNeeded: number;
+      handwashingStations: number;
+      dailyUrineGallons: number;
+      dailySolidsLbs: number;
+      weeklyCoverGallons: number;
+      trenchLengthFeet: number | null;
+      trenchDimensions: string | null;
+      sitingRules: string[];
+      warning: string;
+    }>('/api/tools/sanitation-calc', { method: 'POST', body: JSON.stringify(body) }),
   lintChirp: (csv: string) =>
     req<ChirpLintResult>('/api/tools/chirp-lint', { method: 'POST', body: JSON.stringify({ csv }) }),
   fixChirp: (

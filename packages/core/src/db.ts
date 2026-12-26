@@ -36,6 +36,7 @@ export class RainShadowStore {
     this.db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
     this.initSchema();
     this.seedIfEmpty();
+    this.syncBuiltInSeeds();
   }
 
   close(): void {
@@ -249,6 +250,36 @@ export class RainShadowStore {
     ).c;
     if (countLogs === 0) {
       this.logActivity('Initialized RainShadow local database (Seattle / Zone 8b defaults).', 'system');
+    }
+  }
+
+  /**
+   * Additively inserts newly added built-in playbook steps and knowledge articles
+   * into existing user databases without overwriting user edits or completion state.
+   */
+  private syncBuiltInSeeds(): void {
+    const insertPlaybook = this.db.prepare(`
+      INSERT OR IGNORE INTO playbook_steps (id, horizon, phase_label, title, detail, category, sort_order, completed)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+    `);
+    for (const p of SEED_PLAYBOOKS) {
+      insertPlaybook.run(
+        p.id,
+        p.horizon,
+        p.phaseLabel,
+        p.title,
+        p.detail,
+        p.category,
+        p.sortOrder,
+        p.completed ? 1 : 0
+      );
+    }
+
+    const existsArticle = this.db.prepare('SELECT 1 FROM knowledge_articles WHERE id = ?');
+    for (const a of SEED_KNOWLEDGE) {
+      if (!existsArticle.get(a.id)) {
+        this.upsertKnowledgeArticle(a);
+      }
     }
   }
 

@@ -6,6 +6,7 @@ RainShadow strictly separates **bundled public-domain / CC0 seed data** from **u
 
 - **US Army Survival & First Aid Field Manuals** (*FM 21-76 / FM 3-05.70*, *FM 4-25.11 / TC 4-02.1*) — Works of the U.S. Federal Government (**Public Domain**).
 - **FEMA / Ready.gov & CDC Emergency Preparedness Guidelines** — Time-horizon crisis checklists, water purification, and sanitation guidance (**Public Domain**).
+- **WHO / WEDC Technical Notes on WASH in Emergencies & Sphere Humanitarian Standards** — Community-scale emergency sanitation siting distances, user ratios, trench sizing, and hygiene standards (**Open Humanitarian Standards / Public Reference**).
 - **USDA FoodData Central & Complete Guide to Home Canning** — Staple calorie/macronutrient baselines and safe canning guidelines (**Public Domain**).
 - **OpenPlantDB** — Open crop planting offsets, frost rules, and companion data (**CC0 1.0 Public Domain Dedication**).
 - **NOAA Weather Radio / FCC Part 95 & Part 97 Band Plans** — Public U.S. frequency allocations (**Public Domain**).

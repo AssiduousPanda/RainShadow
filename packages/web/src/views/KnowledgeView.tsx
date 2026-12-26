@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Droplets, Plus, Search } from 'lucide-react';
+import { Droplets, Plus, Search, Users } from 'lucide-react';
 import { api, type KnowledgeArticle } from '../api';
 
 interface KnowledgeViewProps {
@@ -46,6 +46,27 @@ export function KnowledgeView({ initialArticleId }: KnowledgeViewProps) {
     warning: string;
   } | null>(null);
 
+  // Community sanitation planner state
+  const [commPeople, setCommPeople] = useState(20);
+  const [commDays, setCommDays] = useState(30);
+  const [highWaterTable, setHighWaterTable] = useState(false);
+  const [sanitationPlan, setSanitationPlan] = useState<{
+    people: number;
+    days: number;
+    highWaterTable: boolean;
+    recommendedSystem: 'deep_trench_latrine' | 'holding_hub_twin_bucket';
+    systemLabel: string;
+    stallsNeeded: number;
+    handwashingStations: number;
+    dailyUrineGallons: number;
+    dailySolidsLbs: number;
+    weeklyCoverGallons: number;
+    trenchLengthFeet: number | null;
+    trenchDimensions: string | null;
+    sitingRules: string[];
+    warning: string;
+  } | null>(null);
+
   async function load(q: string, cat: string) {
     const list = await api.searchKnowledge(q, cat);
     setArticles(list);
@@ -63,6 +84,10 @@ export function KnowledgeView({ initialArticleId }: KnowledgeViewProps) {
   useEffect(() => {
     api.calcWater({ liters, bleachPercent: bleachPct, isCloudy, elevationFeet: elevation }).then(setWaterResult);
   }, [liters, bleachPct, isCloudy, elevation]);
+
+  useEffect(() => {
+    api.calcSanitation({ people: commPeople, days: commDays, highWaterTable }).then(setSanitationPlan);
+  }, [commPeople, commDays, highWaterTable]);
 
   const selected = articles.find((a) => a.id === selectedId) ?? articles[0] ?? null;
 
@@ -224,6 +249,88 @@ export function KnowledgeView({ initialArticleId }: KnowledgeViewProps) {
           ) : (
             <div className="panel muted">No matching local guides found.</div>
           )}
+
+          {/* Embedded Deterministic Community Sanitation Siting & Sizing Planner */}
+          <div className="panel stack">
+            <div className="row">
+              <Users size={20} style={{ color: 'var(--accent)' }} />
+              <h2 style={{ margin: 0 }}>Neighborhood sanitation siting &amp; sizing planner</h2>
+            </div>
+
+            <div className="grid-3">
+              <div>
+                <label className="field-label">Neighbors / users</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={500}
+                  step={1}
+                  className="input tabular"
+                  value={commPeople}
+                  onChange={(e) => setCommPeople(Math.max(1, Number(e.target.value) || 1))}
+                />
+              </div>
+              <div>
+                <label className="field-label">Expected outage (days)</label>
+                <input
+                  type="number"
+                  min={1}
+                  max={365}
+                  step={1}
+                  className="input tabular"
+                  value={commDays}
+                  onChange={(e) => setCommDays(Math.max(1, Number(e.target.value) || 1))}
+                />
+              </div>
+              <div>
+                <label className="field-label">Ground / water table</label>
+                <select
+                  className="select"
+                  value={highWaterTable ? 'high' : 'normal'}
+                  onChange={(e) => setHighWaterTable(e.target.value === 'high')}
+                >
+                  <option value="normal">Drainable soil (&gt;5 ft above water table)</option>
+                  <option value="high">High water table / flood zone / rocky urban lot</option>
+                </select>
+              </div>
+            </div>
+
+            {sanitationPlan && (
+              <div
+                style={{
+                  borderTop: '1px solid var(--border-subtle)',
+                  paddingTop: '0.85rem',
+                }}
+                className="stack"
+              >
+                <div>
+                  <strong>Recommended setup:</strong> {sanitationPlan.systemLabel}
+                </div>
+                <div className="row-between tabular" style={{ flexWrap: 'wrap', gap: '0.5rem' }}>
+                  <div>
+                    <strong>{sanitationPlan.stallsNeeded}</strong> toilet stall(s) (max 20/stall) ·{' '}
+                    <strong>{sanitationPlan.handwashingStations}</strong> handwashing station(s)
+                  </div>
+                  <div>
+                    Daily output: <strong>{sanitationPlan.dailyUrineGallons} gal</strong> urine ·{' '}
+                    <strong>{sanitationPlan.dailySolidsLbs} lb</strong> solids ·{' '}
+                    <strong>{sanitationPlan.weeklyCoverGallons} gal/wk</strong> ash/lime/sawdust
+                  </div>
+                </div>
+                {sanitationPlan.trenchDimensions && (
+                  <div className="tabular">
+                    <strong>Deep trench sizing:</strong> {sanitationPlan.trenchDimensions}
+                  </div>
+                )}
+                <ul style={{ margin: 0, paddingLeft: '1.25rem' }} className="muted">
+                  {sanitationPlan.sitingRules.map((rule, idx) => (
+                    <li key={idx}>{rule}</li>
+                  ))}
+                </ul>
+                <div className="muted">{sanitationPlan.warning}</div>
+              </div>
+            )}
+          </div>
 
           {/* Embedded Deterministic Water Purification Calculator */}
           <div className="panel stack">

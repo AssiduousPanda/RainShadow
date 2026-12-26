@@ -4,6 +4,7 @@ import path from 'node:path';
 import { URL } from 'node:url';
 import {
   RainShadowStore,
+  calculateCommunitySanitation,
   calculateWaterPurification,
   computeProactiveTasks,
   computeRunway,
@@ -454,6 +455,24 @@ export async function startRainShadowServer(options: ServerOptions): Promise<Run
             body.bleachPercent ?? 6,
             Boolean(body.isCloudy),
             Number(body.elevationFeet ?? 200)
+          )
+        );
+        return;
+      }
+
+      if (pathname === '/api/tools/sanitation-calc' && method === 'POST') {
+        const body = await readJsonBody<{
+          people: number;
+          days: number;
+          highWaterTable?: boolean;
+        }>(req);
+        sendJson(
+          res,
+          200,
+          calculateCommunitySanitation(
+            Number(body.people ?? 20),
+            Number(body.days ?? 30),
+            Boolean(body.highWaterTable)
           )
         );
         return;

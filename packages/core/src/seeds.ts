@@ -145,6 +145,16 @@ export const SEED_PLAYBOOKS: PlaybookStep[] = [
     sortOrder: 6,
     completed: false,
   },
+  {
+    id: 'pb-1m-7',
+    horizon: '1m',
+    phaseLabel: 'First Month (Days 3–30)',
+    title: 'Coordinate neighborhood sanitation site and maintenance roster',
+    detail: 'Bagged household buckets do not scale past 1–2 weeks. Meet with nearby households to agree on a shared latrine or sealed holding hub, verify siting distances (100+ ft from water, 20–160 ft from homes), and assign daily cleaning and handwashing restock rotations.',
+    category: 'Sanitation',
+    sortOrder: 7,
+    completed: false,
+  },
 
   // First 6 Months+
   {
@@ -185,6 +195,16 @@ export const SEED_PLAYBOOKS: PlaybookStep[] = [
     detail: 'Service generators, stoves, and hand tools using offline iFixit manuals; secure heating fuel, insulate one interior living room for cold snaps, and rotate battery banks.',
     category: 'Repair',
     sortOrder: 4,
+    completed: false,
+  },
+  {
+    id: 'pb-6m-5',
+    horizon: '6m',
+    phaseLabel: 'First 6 Months & Long-Term',
+    title: 'Rotate communal latrine trenches or managed compost bays',
+    detail: 'Close and cap any shared trench once waste reaches 18–20 inches (0.5 m) below ground level with compacted mounded soil and clear signage. Open the next sited trench or rotate sealed neighborhood holding/compost bays.',
+    category: 'Sanitation',
+    sortOrder: 5,
     completed: false,
   },
 ];
@@ -261,9 +281,31 @@ export const SEED_KNOWLEDGE: KnowledgeArticle[] = [
       'Surface Disinfection: Mix 1/3 cup (5 tbsp) unscented bleach per gallon of water for hard non-porous surfaces and cutting boards after raw meat prep.',
     ],
     content:
-      'Dysentery and norovirus are among the fastest ways to incapacitate a household during a crisis. Separating urine from feces keeps solid waste dry, low-odor, and manageable. Keep dedicated gloves and bleach strictly for sanitation tasks.',
+      'Dysentery and norovirus are among the fastest ways to incapacitate a household during a crisis. Separating urine from feces keeps solid waste dry, low-odor, and manageable. Keep dedicated gloves and bleach strictly for sanitation tasks. For outages lasting more than 1–2 weeks in a neighborhood, see the Neighborhood & Small-Community Extended Sanitation guide.',
     sourceAttribution: 'WHO / Sphere WASH Humanitarian Standards & CDC',
     license: 'Public Domain',
+    updatedAt: '2026-01-01T00:00:00Z',
+  },
+  {
+    id: 'fc-community-sanitation',
+    title: 'Neighborhood & Small-Community Extended Sanitation (Weeks to Months)',
+    category: 'sanitation',
+    isFastCard: true,
+    summary: 'Collective siting, deep-trench vs. holding-hub selection, user ratios, and maintenance rosters when sewer outages last weeks or months.',
+    steps: [
+      'Transition Past Household Bags Early (Days 2–5): Bagged twin-bucket toilets work for several days, but 20–50 neighbors produce 10–30+ lb of solids and 6–16 gal of urine daily. Stockpiling bags across individual yards quickly causes leaks, odors, rodents, and fly-borne disease.',
+      'Form a Neighborhood Sanitation Committee: Meet with 5–15 nearby households to agree on one common site, pool tools and supplies (shovels, plywood/timbers, lime/ash/sawdust, bleach, soap, tarps), and post a daily cleaning and restocking roster. Unmanaged shared toilets fail and get abandoned rapidly.',
+      'Verify Non-Negotiable Siting Rules (WHO / Sphere / CDC): Site pits at least 100 ft (30 m) horizontally and downhill from any well, spring, creek, or surface water (farther in coarse gravel or fractured rock); keep the pit bottom at least 5 ft (1.5 m) above the highest seasonal groundwater table; place 20–160 ft (6–50 m) from dwellings so elders and children will use it safely day and night. Dig an upslope diversion ditch to block rainwater runoff, and never dump waste into storm drains.',
+      'Option A — Shared Deep Trench Latrine (Good Soil & Low Water Table, Weeks to ~2 Months): Dig 2.5–3 ft (0.8–0.9 m) wide and 5–6 ft (1.5–2 m) deep; shore/line the top 2 ft with plywood or timbers to prevent collapse; deck with a partitioned floor/seat structure at a maximum of 20 people per stall (Sphere standard). Add a separate gravel-filled urine soakage pit (approx. 3×3×3 ft) so liquid waste stays out of the solids trench.',
+      'Option B — Communal Holding & Containment Hub (High Water Table, Flood Zone, or Dense Urban Lot): If groundwater is within 5 ft of pit depth or soil is rocky/saturated, do NOT dig pit latrines. Households continue strict urine-diverting twin-bucket use at home, disperse diluted urine (3:1 to 10:1 water-to-urine) on non-edible lawn/ornamentals or a shared gravel soak pit, and transfer sealed, carbon-covered solid-waste buckets/heavy bags to a locked, shaded, vermin-proof neighborhood holding station (or a volunteer-managed thermophilic compost bay—never apply to food crops without 12–24+ months verified curing).',
+      'Cover Solids & Control Vectors Daily: Scatter wood ash, hydrated/agricultural lime, dry soil, or sawdust over solids after every use (at minimum once daily). Wood ash and lime raise pH above 9–10, sharply cutting odor, fly breeding, and pathogen survival.',
+      'Enforce Handwashing, Disinfection & Accessibility: Station a tippy-tap or spigot water jug with soap directly outside every stall exit. Disinfect seats, door latches, and handles daily with a 1:9 household bleach-to-water solution (or 1/3 cup per gallon). Include at least one seated, grab-bar-accessible stall for elders/mobility-limited neighbors, privacy screens, inside latches, and solar/LED night path markers.',
+      'Decommission Safely When Full: Close any trench once contents reach 18–20 inches (0.5 m) below ground level. Backfill with compacted, mounded soil, stake and label the closed footprint clearly so nobody digs into it later, and transition to the next pre-sited trench.',
+    ],
+    content:
+      'Humanitarian WASH engineering baselines: each adult produces roughly 1.0–1.2 L of urine and 0.2–0.4 kg of solids per day, with dry-pit sludge accumulating at ~60–90 L per person per year (more when heavy paper/sawdust cover is used). Keeping urine separate from feces is the single highest-leverage habit—it removes ~90% of liquid volume, eliminates anaerobic stench, and multiplies trench lifespan. Use the Community Sanitation Siting & Sizing Planner below to size stalls, trench length, and weekly cover material for your block.',
+    sourceAttribution: 'WHO / WEDC Technical Notes (13 & 14), Sphere WASH Standards, CDC, & PHLUSH / PNW Neighborhood Emergency Frameworks',
+    license: 'Public Domain / Open Humanitarian Standards',
     updatedAt: '2026-01-01T00:00:00Z',
   },
   {

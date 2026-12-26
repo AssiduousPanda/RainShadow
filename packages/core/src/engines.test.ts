@@ -1,7 +1,12 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { DatabaseSync } from 'node:sqlite';
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   RainShadowStore,
+  calculateCommunitySanitation,
   calculateWaterPurification,
   computeProactiveTasks,
   computeRunway,
@@ -87,9 +92,60 @@ describe('@rainshadow/core engines', () => {
     const huntingHits = store.searchKnowledge('field dressing');
     assert.ok(huntingHits.some((a) => a.id === 'fc-hunting-dressing'));
 
+    const communitySanitationHits = store.searchKnowledge('neighborhood trench latrine');
+    assert.ok(communitySanitationHits.some((a) => a.id === 'fc-community-sanitation'));
+
     // Adversarial FTS5 operators & punctuation must never crash
     assert.doesNotThrow(() => store.searchKnowledge('AND OR NOT () : ^ " * ---'));
     store.close();
+  });
+
+  it('calculates WHO/Sphere community sanitation sizing and high water table fallback', () => {
+    const trenchPlan = calculateCommunitySanitation(45, 30, false);
+    assert.equal(trenchPlan.recommendedSystem, 'deep_trench_latrine');
+    assert.equal(trenchPlan.stallsNeeded, 3); // ceil(45 / 20)
+    assert.equal(trenchPlan.handwashingStations, 2);
+    assert.ok(trenchPlan.trenchLengthFeet !== null && trenchPlan.trenchLengthFeet >= 10);
+    assert.ok(trenchPlan.trenchDimensions?.includes('ft long'));
+
+    const highWaterPlan = calculateCommunitySanitation(25, 45, true);
+    assert.equal(highWaterPlan.recommendedSystem, 'holding_hub_twin_bucket');
+    assert.equal(highWaterPlan.stallsNeeded, 2);
+    assert.equal(highWaterPlan.trenchLengthFeet, null);
+    assert.equal(highWaterPlan.trenchDimensions, null);
+    assert.ok(highWaterPlan.warning.includes('do NOT dig pit latrines'));
+  });
+
+  it('additively syncs new built-in seeds into existing databases without resetting user state', () => {
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'rainshadow-seed-sync-'));
+    const dbPath = path.join(tmpDir, 'rainshadow.db');
+    try {
+      const store1 = new RainShadowStore(dbPath);
+      store1.togglePlaybookStep('pb-48-1', true);
+      store1.close();
+
+      // Simulate an older DB that did not yet have the new community sanitation article or playbook steps
+      const rawDb = new DatabaseSync(dbPath);
+      rawDb.prepare('DELETE FROM knowledge_articles WHERE id = ?').run('fc-community-sanitation');
+      rawDb.prepare('DELETE FROM knowledge_fts WHERE id = ?').run('fc-community-sanitation');
+      rawDb.prepare('DELETE FROM playbook_steps WHERE id = ?').run('pb-1m-7');
+      rawDb.close();
+
+      const store2 = new RainShadowStore(dbPath);
+      const pb48 = store2.listPlaybooks('48h').find((s) => s.id === 'pb-48-1');
+      assert.equal(pb48?.completed, true, 'existing playbook completion state should be preserved');
+      assert.ok(
+        store2.listPlaybooks('1m').some((s) => s.id === 'pb-1m-7'),
+        'missing built-in playbook step should be added'
+      );
+      assert.ok(
+        store2.searchKnowledge('neighborhood sanitation').some((a) => a.id === 'fc-community-sanitation'),
+        'missing built-in knowledge article should be added and FTS5-indexed'
+      );
+      store2.close();
+    } finally {
+      fs.rmSync(tmpDir, { recursive: true, force: true });
+    }
   });
 
   it('sanitizes potential CSV formula injection in CHIRP Name/Comment fields', () => {
